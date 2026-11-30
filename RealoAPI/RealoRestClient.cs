@@ -1,5 +1,7 @@
-﻿using RestSharp;
+﻿using Newtonsoft.Json;
+using RestSharp;
 using System;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -7,9 +9,10 @@ namespace RealoAPI {
 
     public class RealoRestClient {
 
+        private const string UserAgent = "RealoApiClient-CSharp/2.0.0";
+
         private RestClient Client { get; set; }
 
-        private string Url { get; set; }
         private string PublicKey { get; set; }
         private string PrivateKey { get; set; }
 
@@ -18,14 +21,27 @@ namespace RealoAPI {
         /// This client contains all neccecairy headers.
         /// </summary>
         /// <param name="url"></param>
-        public RealoRestClient(string publicKey, string privateKey, string url) {
+        public RealoRestClient(string publicKey, string privateKey, string url) : this(publicKey, privateKey, url, null) {
+        }
+
+        /// <summary>
+        /// Same as the public constructor, but lets tests replace the HTTP transport.
+        /// </summary>
+        internal RealoRestClient(string publicKey, string privateKey, string url, HttpMessageHandler handler) {
             if (string.IsNullOrWhiteSpace(publicKey) || string.IsNullOrWhiteSpace(privateKey) || string.IsNullOrWhiteSpace(url)) {
                 throw new ArgumentException("The public key, private key and url cannot be null or empty!");
             }
 
-            Client = new RestClient(url);
+            RestClientOptions options = new RestClientOptions(url) {
+                UserAgent = UserAgent
+            };
 
-            Url = url;
+            if (handler != null) {
+                options.ConfigureMessageHandler = _ => handler;
+            }
+
+            Client = new RestClient(options);
+
             PublicKey = publicKey;
             PrivateKey = privateKey;
         }
@@ -34,9 +50,9 @@ namespace RealoAPI {
         /// Do a GET request.
         /// </summary>
         /// <param name="resource">The resource URL</param>
-        /// <returns>An IRestResponse with all information</returns>
-        public IRestResponse Get(string resource) {
-            return Client.Get(CreateRequest(RequestMethod.GET, new RestRequest(resource)));
+        /// <returns>A RestResponse with all information</returns>
+        public RestResponse Get(string resource) {
+            return Execute(Method.Get, resource, null);
         }
 
         /// <summary>
@@ -44,11 +60,9 @@ namespace RealoAPI {
         /// </summary>
         /// <param name="obj">The object to post</param>
         /// <param name="resource">The resource URL</param>
-        /// <returns>An IRestResponse with all information</returns>
-        public IRestResponse Post(object obj, string resource) {
-            RestRequest req = new RestRequest(resource);
-            req.AddJsonBody(obj);
-            return Client.Post(CreateRequest(RequestMethod.POST, req));
+        /// <returns>A RestResponse with all information</returns>
+        public RestResponse Post(object obj, string resource) {
+            return Execute(Method.Post, resource, obj);
         }
 
         /// <summary>
@@ -56,37 +70,38 @@ namespace RealoAPI {
         /// </summary>
         /// <param name="obj">The object to put</param>
         /// <param name="resource">The resource URL</param>
-        /// <returns>An IRestResponse with all information</returns>
-        public IRestResponse Put(object obj, string resource) {
-            RestRequest req = new RestRequest(resource);
-            req.AddJsonBody(obj);
-            return Client.Post(CreateRequest(RequestMethod.PUT, req));
+        /// <returns>A RestResponse with all information</returns>
+        public RestResponse Put(object obj, string resource) {
+            return Execute(Method.Put, resource, obj);
         }
 
         /// <summary>
         /// Do a DELETE request.
         /// </summary>
         /// <param name="resource">The resource URL</param>
-        /// <returns>An IRestResponse with all information</returns>
-        public IRestResponse Delete(string resource) {
-            return Client.Get(CreateRequest(RequestMethod.DELETE, new RestRequest(resource)));
+        /// <returns>A RestResponse with all information</returns>
+        public RestResponse Delete(string resource) {
+            return Execute(Method.Delete, resource, null);
         }
 
         /// <summary>
-        /// Adds the correct headers and authorization.
+        /// Builds the request, signs the exact URL and body that are sent, and executes it.
         /// </summary>
-        /// <param name="requestMethod">The request method we are doing</param>
-        /// <param name="request">The request object</param>
-        /// <returns>A RestRequest object with the correct authorization header</returns>
-        private RestRequest CreateRequest(RequestMethod requestMethod, RestRequest request) {
-            request.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 6.1; Win64; x64; rv:47.0) Gecko/20100101 Firefox/47.0");
-            request.AddHeader("Content-Type", "application/json");
-            request.AddHeader("Authorization",
-                $"Realo key=\"{ PublicKey }\", " +
-                $"signature=\"{ CreateSignature(requestMethod.ToString(), $"{Url}/{request.Resource}", request.Body != null ? request.Body.Value.ToString() : "") }\" " +
-                $"version=\"1.0\"");
+        private RestResponse Execute(Method method, string resource, object obj) {
+            RestRequest request = new RestRequest(resource, method);
 
-            return request;
+            string body = "";
+            if (obj != null) {
+                body = JsonConvert.SerializeObject(obj);
+                request.AddStringBody(body, ContentType.Json);
+            }
+
+            string url = Client.BuildUri(request).AbsoluteUri;
+            string signature = CreateSignature(method.ToString().ToUpperInvariant(), url, body);
+
+            request.AddHeader("Authorization", $"Realo key=\"{PublicKey}\", version=\"1.0\", signature=\"{signature}\"");
+
+            return Client.ExecuteAsync(request).GetAwaiter().GetResult();
         }
 
         /// <summary>
@@ -100,25 +115,12 @@ namespace RealoAPI {
         private string CreateSignature(string method, string url, string body) {
             string baseString = $"{method}&{url}&{body}";
 
-            ASCIIEncoding encoding = new ASCIIEncoding();
+            byte[] textBytes = Encoding.UTF8.GetBytes(baseString);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(PrivateKey);
 
-            Byte[] textBytes = encoding.GetBytes(baseString);
-            Byte[] keyBytes = encoding.GetBytes(PrivateKey);
-            Byte[] hashBytes;
-
-            using (HMACSHA256 hash = new HMACSHA256(keyBytes))
-                hashBytes = hash.ComputeHash(textBytes);
-
-            return Convert.ToBase64String(hashBytes);
+            using (HMACSHA256 hash = new HMACSHA256(keyBytes)) {
+                return Convert.ToBase64String(hash.ComputeHash(textBytes));
+            }
         }
-    }
-
-    enum RequestMethod {
-
-        GET,
-        POST,
-        PUT,
-        DELETE
-
     }
 }
