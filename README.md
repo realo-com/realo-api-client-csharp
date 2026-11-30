@@ -1,8 +1,6 @@
-![alt text](https://github.com/Viincenttt/MollieApi/workflows/Run%20automated%20tests/badge.svg "Automated Tests")
-
 # RealoAPI for Dotnet Core in C#
 
-> This repository is a copy of [stefaandevylder/RealoAPI](https://github.com/stefaandevylder/RealoAPI) by Stefaan De Vylder, published under the MIT license (see [LICENSE](LICENSE)). All credit for the library goes to the original author. Sibling clients: [PHP](https://github.com/realo-com/realo-api-client-php), [Python](https://github.com/realo-com/realo-api-client-python).
+> This repository is a copy of [stefaandevylder/RealoAPI](https://github.com/stefaandevylder/RealoAPI) by Stefaan De Vylder, published under the MIT license (see [LICENSE](LICENSE)). All credit for the library goes to the original author. Sibling clients: [PHP](https://github.com/realo-com/realo-api-client-php), [Python](https://github.com/realo-com/realo-api-client-python), [TypeScript](https://github.com/realo-com/realo-api-client-typescript).
 
 An unofficial .NET wrapper for the Realo.be API.
 
@@ -12,9 +10,9 @@ Have you spotted a bug or want to add a missing feature? All pull requests are w
 
 ## 1. Installation
 
-The easiest way to install is through the [NuGet](https://www.nuget.org/packages/RealoAPI/) package.
+The easiest way to install is through the [NuGet](https://www.nuget.org/packages/Realo.ApiClient/) package.
 ```
-PM> Install-Package RealoAPI
+PM> Install-Package Realo.ApiClient
 ```
 
 ## 2. Library limitations

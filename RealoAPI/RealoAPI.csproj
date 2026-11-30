@@ -2,12 +2,15 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <Authors>Stefaan De Vylder</Authors>
-    <Description>An unofficial .NET wrapper for the Realo.be API</Description>
-    <RepositoryUrl>https://github.com/stefaandevylder/RealoAPI</RepositoryUrl>
-    <Copyright>https://licenses.nuget.org/MIT</Copyright>
+    <PackageId>Realo.ApiClient</PackageId>
+    <Authors>Stefaan De Vylder;Realo</Authors>
+    <Description>.NET client for the Realo REST API. Based on RealoAPI by Stefaan De Vylder (https://github.com/stefaandevylder/RealoAPI).</Description>
+    <RepositoryUrl>https://github.com/realo-com/realo-api-client-csharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <Copyright>Copyright (c) 2021 Stefaan De Vylder</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/stefaandevylder/RealoAPI</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/realo-com/realo-api-client-csharp</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>Icon.jpg</PackageIcon>
     <Version>2.0.0</Version>
   </PropertyGroup>
@@ -22,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
     <None Include="Assets\Icon.jpg">
       <Pack>True</Pack>
       <PackagePath></PackagePath>
